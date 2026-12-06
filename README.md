@@ -101,6 +101,31 @@ Type check:
 npm run typecheck   # tsc --noEmit
 ```
 
+## Building the APK
+
+```bash
+# from the repo root, after `npm install`
+cd android
+./gradlew assembleRelease
+```
+
+Output: `android/app/build/outputs/apk/release/app-release.apk`
+(package `com.longtailradar`, minSdk 24, targetSdk 35). As in the standard
+React Native template, the release build is signed with the debug keystore
+(`android/app/debug.keystore`) so the APK can be built and installed for
+review without private signing keys; use your own keystore for any
+production release. The build is verified end to end: JS bundle (Metro),
+codegen for all native modules, and CMake native builds for
+arm64-v8a / armeabi-v7a / x86 / x86_64.
+
+Notes for builders:
+
+- `react-native-svg` is pinned to `15.9.0` — newer 15.x releases use codegen
+  spec syntax that the React Native 0.76 codegen parser cannot process.
+- `metro.config.js` enables `unstable_enablePackageExports`, required for
+  `@solana-mobile/mobile-wallet-adapter-protocol` subpath exports
+  (e.g. `/encoding`).
+
 ## Screenshots
 
 <!-- TODO: add screenshots before submission -->
