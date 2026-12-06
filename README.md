@@ -128,10 +128,14 @@ Notes for builders:
 
 ## Screenshots
 
-<!-- TODO: add screenshots before submission -->
+Captured from the release APK running in an Android emulator with live
+(keyless) CoinGecko data.
+
 | Radar | Token detail | Wallet |
 | --- | --- | --- |
-| _(screenshot)_ | _(screenshot)_ | _(screenshot)_ |
+| ![Radar](docs/screenshots/radar.png) | ![Token detail](docs/screenshots/token-detail.png) | ![Wallet](docs/screenshots/wallet.png) |
+| Search | Watchlist | Wallet (no wallet installed) |
+| ![Search](docs/screenshots/search.png) | ![Watchlist](docs/screenshots/watchlist.png) | ![Wallet without a wallet app](docs/screenshots/wallet-no-wallet.png) |
 
 ## Demo video
 

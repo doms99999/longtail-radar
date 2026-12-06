@@ -1,5 +1,6 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
+  BackHandler,
   SafeAreaView,
   StatusBar,
   StyleSheet,
@@ -26,6 +27,19 @@ const TABS: {key: Tab; label: string}[] = [
 function Root() {
   const [tab, setTab] = useState<Tab>('home');
   const [selectedToken, setSelectedToken] = useState<string | null>(null);
+
+  // Hardware back on the detail screen returns to the list instead of
+  // exiting the app (detail is a state-level screen in a single activity).
+  useEffect(() => {
+    if (!selectedToken) {
+      return;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSelectedToken(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [selectedToken]);
 
   if (selectedToken) {
     return (

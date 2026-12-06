@@ -131,11 +131,18 @@ export default function TokenDetailScreen({tokenId, onBack}: Props) {
       </View>
 
       <Text style={styles.price}>{formatUsd(md.current_price.usd)}</Text>
-      <Text
-        style={[styles.change, {color: pctColor(md.price_change_percentage_24h)}]}>
-        {formatPct(md.price_change_percentage_24h)} today ·{' '}
-        {formatPct(md.price_change_percentage_7d)} 7d ·{' '}
-        {formatPct(md.price_change_percentage_30d)} 30d
+      <Text style={styles.change}>
+        <Text style={{color: pctColor(md.price_change_percentage_24h)}}>
+          {formatPct(md.price_change_percentage_24h)} today
+        </Text>
+        {' · '}
+        <Text style={{color: pctColor(md.price_change_percentage_7d)}}>
+          {formatPct(md.price_change_percentage_7d)} 7d
+        </Text>
+        {' · '}
+        <Text style={{color: pctColor(md.price_change_percentage_30d)}}>
+          {formatPct(md.price_change_percentage_30d)} 30d
+        </Text>
       </Text>
 
       <View style={styles.rangeRow}>
