@@ -1,0 +1,122 @@
+# LongTail Radar
+
+**A native Android app for Solana Seeker that surfaces long-tail Solana tokens with CoinGecko data.**
+
+LongTail Radar is a submission for the **Superteam Earn "Long Tail: Seeker Mobile Apps with
+Coingecko Data"** track (CoinGecko × Solana Mobile), part of the Long Tail hackathon.
+The project was built during the hackathon window, starting **1 December 2026**, and
+submitted ahead of the **15 December 2026, 23:59 UTC** deadline.
+
+> Data provided by [CoinGecko](https://www.coingecko.com).
+
+---
+
+## What it does
+
+Seeker owners hold Solana wallets, but discovering small, fast-moving "long-tail"
+Solana tokens usually means juggling a desktop browser and a block explorer.
+LongTail Radar puts that discovery flow in a native mobile app:
+
+- **Radar (home)** — trending coins on CoinGecko, the top 24h movers in the Solana
+  ecosystem, and the Solana ecosystem ranked by market cap, each with 7-day sparklines.
+- **Search** — full-text search across CoinGecko's token index, so obscure long-tail
+  tokens are two taps away.
+- **Token detail** — live price, 24h/7d/30d changes, an interactive price-history
+  chart (24H / 7D / 30D / 90D), market cap, volume, supply, ATH/ATL, the Solana mint
+  address, and the token's **top Solana DEX pools with liquidity and 24h volume**
+  from CoinGecko's onchain data.
+- **Watchlist** — a personal watchlist stored on-device (AsyncStorage), with live
+  prices refreshed from CoinGecko.
+- **Wallet** — connect the Seeker wallet via the **Solana Mobile Wallet Adapter**,
+  see the connected address and its live SOL balance, and sign a watchlist-backup
+  message as proof of wallet ownership. The app is read-only: it never requests a
+  transaction.
+
+## How CoinGecko API drives the product
+
+CoinGecko is the core data source — every number on screen comes from it
+(`src/api/coingecko.ts`):
+
+| Screen / feature | Endpoint |
+| --- | --- |
+| Solana ecosystem list + sparklines | `GET /api/v3/coins/markets?category=solana-ecosystem&sparkline=true` |
+| Top movers | `GET /api/v3/coins/markets?category=solana-ecosystem&order=volume_desc` (sorted by 24h change) |
+| Trending row | `GET /api/v3/search/trending` |
+| Search | `GET /api/v3/search` |
+| Token detail + stats | `GET /api/v3/coins/{id}` |
+| Price chart | `GET /api/v3/coins/{id}/market_chart` |
+| DEX pools on Solana | `GET /api/v3/onchain/networks/solana/tokens/{address}/pools` (GeckoTerminal) |
+| Watchlist prices | `GET /api/v3/coins/markets?ids=…` |
+
+Attribution: every data screen shows **"Data provided by CoinGecko"**, per the
+CoinGecko attribution guidelines.
+
+### API key
+
+The app works keyless against CoinGecko's public API (rate-limited) for all
+endpoints above **except the onchain pools endpoint, which requires an API
+key**. For the hackathon, a complimentary **CoinGecko Analyst plan** key can be dropped into
+`src/config.ts` (`COINGECKO_API_KEY`) — the client then automatically switches to
+`https://pro-api.coingecko.com/api/v3` and sends the `x-cg-pro-api-key` header.
+No real key is committed to this repository.
+
+## How Solana is used
+
+- **Mobile Wallet Adapter** (`@solana-mobile/mobile-wallet-adapter-protocol-web3js`)
+  for wallet authorization, deauthorization and message signing — the native
+  standard for Solana Seeker / the Solana dApp Store. This is a genuine native
+  React Native (bare) Android build, not a wrapped web app.
+- **@solana/web3.js** against a public Solana RPC endpoint for read-only SOL
+  balance lookups of the connected wallet.
+- The signed watchlist-backup message demonstrates real wallet interaction
+  (proof of ownership) without moving any funds.
+
+## Tech stack
+
+- React Native 0.76 (bare workflow, TypeScript, Hermes, New Architecture enabled)
+- Solana Mobile Wallet Adapter + @solana/web3.js
+- react-native-svg (sparklines + price chart), AsyncStorage (watchlist persistence)
+
+## Setup
+
+Prerequisites: Node ≥ 18, JDK 17, Android Studio / Android SDK (API 35).
+
+```bash
+git clone https://github.com/doms99999/longtail-radar.git
+cd longtail-radar
+npm install
+
+# (optional) add your CoinGecko API key in src/config.ts
+
+# start Metro
+npm start
+
+# in another terminal — install on a device/emulator (Seeker or any Android)
+npm run android
+```
+
+Type check:
+
+```bash
+npm run typecheck   # tsc --noEmit
+```
+
+## Screenshots
+
+<!-- TODO: add screenshots before submission -->
+| Radar | Token detail | Wallet |
+| --- | --- | --- |
+| _(screenshot)_ | _(screenshot)_ | _(screenshot)_ |
+
+## Demo video
+
+<!-- TODO: link the ≤3 minute demo video before submission -->
+
+## License
+
+MIT
+
+---
+
+*Built for the Long Tail hackathon (CoinGecko × Superteam × Solana Mobile), December 2026.
+Data provided by CoinGecko.*

@@ -1,0 +1,242 @@
+import React, {useCallback, useEffect, useState} from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import {
+  connectWallet,
+  disconnectWallet,
+  fetchSolBalance,
+  signMessage,
+} from '../api/solana';
+import {useAppState} from '../store/AppContext';
+import {shortAddress} from '../utils/format';
+
+export default function WalletScreen() {
+  const {wallet, setWallet} = useAppState();
+  const [balance, setBalance] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [signature, setSignature] = useState<string | null>(null);
+
+  const refreshBalance = useCallback(async () => {
+    if (!wallet) {
+      setBalance(null);
+      return;
+    }
+    try {
+      setBalance(await fetchSolBalance(wallet.address));
+    } catch {
+      setBalance(null);
+    }
+  }, [wallet]);
+
+  useEffect(() => {
+    refreshBalance();
+  }, [refreshBalance]);
+
+  const onConnect = async () => {
+    setBusy(true);
+    setStatus(null);
+    try {
+      const w = await connectWallet();
+      setWallet(w);
+      setStatus('Wallet connected via Mobile Wallet Adapter.');
+    } catch {
+      setStatus(
+        'Connection cancelled or no Mobile Wallet Adapter wallet found. On Seeker, the built-in wallet answers automatically.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onDisconnect = async () => {
+    if (!wallet) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await disconnectWallet(wallet);
+    } catch {
+      // Local sign-out still applies if the wallet app does not answer.
+    } finally {
+      setWallet(null);
+      setSignature(null);
+      setStatus('Disconnected.');
+      setBusy(false);
+    }
+  };
+
+  const onSign = async () => {
+    if (!wallet) {
+      return;
+    }
+    setBusy(true);
+    setStatus(null);
+    try {
+      const message = `LongTail Radar watchlist backup for ${wallet.address} at ${new Date().toISOString()}`;
+      const sig = await signMessage(wallet, message);
+      setSignature(sig);
+      setStatus(
+        'Message signed. This signature proves wallet ownership and can verify a watchlist backup — no transaction, no funds moved.',
+      );
+    } catch {
+      setStatus('Signing cancelled in the wallet.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>Wallet</Text>
+      <Text style={styles.subtitle}>
+        Connect the Seeker wallet with Solana Mobile Wallet Adapter. LongTail
+        Radar is read-only: it never asks for a transaction.
+      </Text>
+
+      {!wallet ? (
+        <TouchableOpacity
+          style={styles.primaryBtn}
+          onPress={onConnect}
+          disabled={busy}>
+          {busy ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.primaryBtnText}>Connect wallet</Text>
+          )}
+        </TouchableOpacity>
+      ) : (
+        <View>
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>Connected address</Text>
+            <Text style={styles.address}>{wallet.address}</Text>
+            <Text style={styles.cardLabel}>
+              {shortAddress(wallet.address)}
+              {wallet.label ? ` · ${wallet.label}` : ''}
+            </Text>
+            <Text style={styles.balance}>
+              {balance != null ? `${balance.toFixed(4)} SOL` : 'Loading balance…'}
+            </Text>
+            <Text style={styles.cardLabel}>
+              Balance read live from Solana RPC.
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={onSign}
+            disabled={busy}>
+            {busy ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.primaryBtnText}>
+                Sign watchlist backup message
+              </Text>
+            )}
+          </TouchableOpacity>
+
+          {signature && (
+            <View style={styles.card}>
+              <Text style={styles.cardLabel}>Last signature (base64)</Text>
+              <Text style={styles.signature}>{signature}</Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={styles.secondaryBtn}
+            onPress={onDisconnect}
+            disabled={busy}>
+            <Text style={styles.secondaryBtnText}>Disconnect</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {status && <Text style={styles.status}>{status}</Text>}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#0d0f12',
+    paddingHorizontal: 16,
+  },
+  title: {
+    color: '#f2f3f5',
+    fontSize: 22,
+    fontWeight: '800',
+    paddingTop: 18,
+  },
+  subtitle: {
+    color: '#8a8f98',
+    fontSize: 13,
+    marginTop: 4,
+    lineHeight: 19,
+  },
+  primaryBtn: {
+    backgroundColor: '#9945ff',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  primaryBtnText: {
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  secondaryBtn: {
+    borderWidth: 1,
+    borderColor: '#3a3f47',
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  secondaryBtnText: {
+    color: '#f2f3f5',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  card: {
+    backgroundColor: '#1b1e24',
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 18,
+  },
+  cardLabel: {
+    color: '#8a8f98',
+    fontSize: 12,
+    marginTop: 4,
+  },
+  address: {
+    color: '#f2f3f5',
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  balance: {
+    color: '#14f195',
+    fontSize: 22,
+    fontWeight: '800',
+    marginTop: 12,
+  },
+  signature: {
+    color: '#c6c9cf',
+    fontSize: 11,
+    marginTop: 4,
+  },
+  status: {
+    color: '#c6c9cf',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 16,
+  },
+});

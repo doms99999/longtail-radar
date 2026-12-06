@@ -1,0 +1,105 @@
+import React, {useState} from 'react';
+import {
+  SafeAreaView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import HomeScreen from './src/screens/HomeScreen';
+import SearchScreen from './src/screens/SearchScreen';
+import TokenDetailScreen from './src/screens/TokenDetailScreen';
+import WalletScreen from './src/screens/WalletScreen';
+import WatchlistScreen from './src/screens/WatchlistScreen';
+import {AppProvider} from './src/store/AppContext';
+
+type Tab = 'home' | 'search' | 'watchlist' | 'wallet';
+
+const TABS: {key: Tab; label: string}[] = [
+  {key: 'home', label: 'Radar'},
+  {key: 'search', label: 'Search'},
+  {key: 'watchlist', label: 'Watchlist'},
+  {key: 'wallet', label: 'Wallet'},
+];
+
+function Root() {
+  const [tab, setTab] = useState<Tab>('home');
+  const [selectedToken, setSelectedToken] = useState<string | null>(null);
+
+  if (selectedToken) {
+    return (
+      <TokenDetailScreen
+        tokenId={selectedToken}
+        onBack={() => setSelectedToken(null)}
+      />
+    );
+  }
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.body}>
+        {tab === 'home' && <HomeScreen onSelectToken={setSelectedToken} />}
+        {tab === 'search' && <SearchScreen onSelectToken={setSelectedToken} />}
+        {tab === 'watchlist' && (
+          <WatchlistScreen onSelectToken={setSelectedToken} />
+        )}
+        {tab === 'wallet' && <WalletScreen />}
+      </View>
+      <View style={styles.tabBar}>
+        {TABS.map(t => (
+          <TouchableOpacity
+            key={t.key}
+            style={styles.tab}
+            onPress={() => setTab(t.key)}>
+            <Text
+              style={[styles.tabText, tab === t.key && styles.tabTextActive]}>
+              {t.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <SafeAreaView style={styles.root}>
+        <StatusBar barStyle="light-content" backgroundColor="#0d0f12" />
+        <Root />
+      </SafeAreaView>
+    </AppProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#0d0f12',
+  },
+  body: {
+    flex: 1,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#23262c',
+    backgroundColor: '#111318',
+    paddingBottom: 6,
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  tabText: {
+    color: '#8a8f98',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  tabTextActive: {
+    color: '#14f195',
+  },
+});

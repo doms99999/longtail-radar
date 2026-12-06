@@ -1,0 +1,1 @@
+{"compilerOptions":{"skipLibCheck":true,"types":["react-native","jest"]},"exclude":["**/node_modules","**/Pods"],"extends":"@react-native/typescript-config/tsconfig.json","include":["**/*.ts","**/*.tsx"]}
