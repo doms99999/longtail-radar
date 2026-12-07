@@ -10,6 +10,7 @@
  * convert to base58 for display and RPC lookups.
  */
 import {Buffer} from 'buffer';
+import type {Chain} from '@solana-mobile/mobile-wallet-adapter-protocol';
 import {
   transact,
   Web3MobileWallet,
@@ -58,28 +59,65 @@ export async function disconnectWallet(
   });
 }
 
+/** CAIP-2 chain identifier for the configured cluster (MWA 2.0 form). */
+const SOLANA_CHAIN: Chain =
+  SOLANA_CLUSTER === 'mainnet-beta'
+    ? 'solana:mainnet'
+    : `solana:${SOLANA_CLUSTER}`;
+
+export interface SignMessageResult {
+  /** The 64-byte Ed25519 signature, base64-encoded. */
+  signature: string;
+  /** Fresh auth token issued by the reauthorization — persist it. */
+  authToken: string;
+}
+
 /**
  * Sign an arbitrary message with the connected wallet. LongTail Radar uses
  * this as a proof-of-ownership signature for watchlist backup/restore:
  * the user signs "LongTail Radar watchlist backup for <address>".
- * Returns the signature as base64.
+ *
+ * Reauthorization deliberately uses the MWA 2.0 form of `authorize`
+ * (the stored auth_token passed back to `authorize`), NOT the deprecated
+ * `reauthorize` method. On legacy-protocol wallets the `reauthorize` RPC
+ * result is only a fresh auth_token — it carries no accounts array — and
+ * the protocol library's v1 conversion of `reauthorize` also drops the
+ * chain parameter. Reading `accounts[0]` off a reauthorize result throws
+ * before `sign_messages` is ever sent, which is exactly how the sign flow
+ * died on real wallets while connect (plain `authorize`) worked.
+ * `authorize` with an auth_token returns the full AuthorizationResult
+ * (accounts + fresh token) on both protocol versions.
  */
 export async function signMessage(
   walletInfo: ConnectedWallet,
   message: string,
-): Promise<string> {
+): Promise<SignMessageResult> {
   // Buffer (polyfilled in index.js) — Hermes has no global TextEncoder.
   const encoded = Buffer.from(message, 'utf8');
   return transact(async (wallet: Web3MobileWallet) => {
-    const result = await wallet.reauthorize({
-      auth_token: walletInfo.authToken,
+    const result = await wallet.authorize({
       identity: APP_IDENTITY,
+      chain: SOLANA_CHAIN,
+      auth_token: walletInfo.authToken,
     });
+    const account =
+      result.accounts.find(a => a.address === walletInfo.mwaAddress) ??
+      result.accounts[0];
     const signed = await wallet.signMessages({
-      addresses: [result.accounts[0].address],
+      addresses: [account?.address ?? walletInfo.mwaAddress],
       payloads: [encoded],
     });
-    return Buffer.from(signed[0]).toString('base64');
+    // MWA returns each signed payload as message bytes with the 64-byte
+    // signature appended. Split the signature off when the shape matches.
+    const signedPayload = signed[0];
+    const signatureBytes =
+      signedPayload.length === encoded.length + 64
+        ? signedPayload.subarray(encoded.length)
+        : signedPayload;
+    return {
+      signature: Buffer.from(signatureBytes).toString('base64'),
+      authToken: result.auth_token,
+    };
   });
 }
 

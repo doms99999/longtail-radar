@@ -80,13 +80,21 @@ export default function WalletScreen() {
     setStatus(null);
     try {
       const message = `LongTail Radar watchlist backup for ${wallet.address} at ${new Date().toISOString()}`;
-      const sig = await signMessage(wallet, message);
+      const {signature: sig, authToken} = await signMessage(wallet, message);
+      if (authToken && authToken !== wallet.authToken) {
+        setWallet({...wallet, authToken});
+      }
       setSignature(sig);
       setStatus(
         'Message signed. This signature proves wallet ownership and can verify a watchlist backup — no transaction, no funds moved.',
       );
-    } catch {
-      setStatus('Signing cancelled in the wallet.');
+    } catch (e) {
+      // Surface the real error (name + message, incl. the wallet's JSON-RPC
+      // error) instead of a blanket "cancelled" — a silent catch-all is what
+      // hid the reauthorize defect in the previous build.
+      const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+      console.warn('LongTail Radar: sign failed:', e);
+      setStatus(`Signing failed — ${detail}`);
     } finally {
       setBusy(false);
     }
