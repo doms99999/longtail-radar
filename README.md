@@ -55,10 +55,15 @@ CoinGecko attribution guidelines.
 
 The app works keyless against CoinGecko's public API (rate-limited) for all
 endpoints above **except the onchain pools endpoint, which requires an API
-key**. For the hackathon, a complimentary **CoinGecko Analyst plan** key can be dropped into
-`src/config.ts` (`COINGECKO_API_KEY`) — the client then automatically switches to
-`https://pro-api.coingecko.com/api/v3` and sends the `x-cg-pro-api-key` header.
-No real key is committed to this repository.
+key**. To use a key, open the in-app **Settings** tab and paste your own
+CoinGecko API key (for the hackathon, the complimentary **CoinGecko Analyst
+plan** key). The key is stored only in the app's storage on your device,
+and from the next request on the client switches to
+`https://pro-api.coingecko.com/api/v3` and sends the `x-cg-pro-api-key`
+header — the DEX pools section turns on, and clearing the key in Settings
+reverts to keyless mode. A compile-time fallback key can also be set in
+`src/config.ts` (`COINGECKO_API_KEY`) for private builds, but no real key
+is ever committed to this repository.
 
 ## How Solana is used
 
@@ -86,7 +91,7 @@ git clone https://github.com/doms99999/longtail-radar.git
 cd longtail-radar
 npm install
 
-# (optional) add your CoinGecko API key in src/config.ts
+# (optional) after installing, paste your CoinGecko API key in the app's Settings tab
 
 # start Metro
 npm start

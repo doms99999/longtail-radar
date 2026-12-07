@@ -9,6 +9,7 @@ import React, {
   useState,
 } from 'react';
 import {ConnectedWallet} from '../api/solana';
+import {loadDeviceApiKey} from './apiKeyStore';
 
 const WATCHLIST_KEY = 'longtail-radar:watchlist';
 const WALLET_KEY = 'longtail-radar:wallet';
@@ -32,9 +33,17 @@ const AppContext = createContext<AppState>({
 export function AppProvider({children}: {children: ReactNode}) {
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [wallet, setWalletState] = useState<ConnectedWallet | null>(null);
+  // Children render only after persisted state (watchlist, wallet and the
+  // device-local CoinGecko API key) has loaded: child effects run before
+  // parent effects, so without this gate the first API requests of a cold
+  // start would race the key load and go out keyless.
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     (async () => {
+      // Load the device-local CoinGecko API key first so the earliest API
+      // requests already use it when one is saved.
+      await loadDeviceApiKey();
       try {
         const [storedList, storedWallet] = await Promise.all([
           AsyncStorage.getItem(WATCHLIST_KEY),
@@ -48,6 +57,8 @@ export function AppProvider({children}: {children: ReactNode}) {
         }
       } catch {
         // Storage unavailable — app continues with in-memory state.
+      } finally {
+        setReady(true);
       }
     })();
   }, []);
@@ -85,7 +96,11 @@ export function AppProvider({children}: {children: ReactNode}) {
     [watchlist, toggleWatchlist, isWatched, wallet, setWallet],
   );
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {ready ? children : null}
+    </AppContext.Provider>
+  );
 }
 
 export function useAppState(): AppState {

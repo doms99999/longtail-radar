@@ -1,33 +1,55 @@
 /**
  * Central configuration for LongTail Radar.
  *
- * CoinGecko API key:
- * - During the Long Tail hackathon, builders receive a complimentary
- *   CoinGecko Analyst plan key (claimed via the hackathon access form).
- * - Paste that key below (one line) and the app will automatically use the
- *   Pro API base URL with the `x-cg-pro-api-key` header.
- * - Leave it as the placeholder and the app falls back to the public Demo
- *   API base URL, which works keyless for the endpoints used here
- *   (subject to public rate limits).
+ * CoinGecko API key resolution (first match wins):
+ * 1. The key the user pasted in the in-app Settings screen. It is stored
+ *    only in AsyncStorage on the user's own device (see
+ *    `src/store/apiKeyStore.ts`) and can be saved or cleared at any time
+ *    without reinstalling — every request reads the current value.
+ * 2. The compile-time constant below, kept as a developer convenience for
+ *    private builds. Leave it as the placeholder in this public repo.
  *
- * NEVER commit a real key to a public repository. For a production build,
- * load this value from react-native-config / a secrets manager instead.
+ * With a key, requests go to the Pro API base URL with the
+ * `x-cg-pro-api-key` header (higher rate limits, and the onchain DEX
+ * pools endpoint answers instead of 401). Without a key, the app uses
+ * the public API base URL keyless (lower rate limits; pools hidden).
+ *
+ * NEVER commit a real key to a public repository.
  */
+import {getDeviceApiKey} from './store/apiKeyStore';
+
 export const COINGECKO_API_KEY = 'PASTE_YOUR_COINGECKO_API_KEY_HERE';
 
-export const hasProKey = (): boolean =>
-  COINGECKO_API_KEY.length > 0 &&
-  COINGECKO_API_KEY !== 'PASTE_YOUR_COINGECKO_API_KEY_HERE';
+const PLACEHOLDER = 'PASTE_YOUR_COINGECKO_API_KEY_HERE';
 
-/** Base URL switches automatically depending on whether a Pro key is set. */
-export const COINGECKO_BASE_URL = hasProKey()
-  ? 'https://pro-api.coingecko.com/api/v3'
-  : 'https://api.coingecko.com/api/v3';
+/** The API key in effect right now, or null when running keyless. */
+export const getActiveApiKey = (): string | null => {
+  const deviceKey = getDeviceApiKey();
+  if (deviceKey) {
+    return deviceKey;
+  }
+  if (COINGECKO_API_KEY.length > 0 && COINGECKO_API_KEY !== PLACEHOLDER) {
+    return COINGECKO_API_KEY;
+  }
+  return null;
+};
 
-/** Header name differs between Pro and Demo/public plans. */
+export const hasProKey = (): boolean => getActiveApiKey() !== null;
+
+/**
+ * Base URL for the current key state. Resolved per request (not once at
+ * module load) so a key saved in Settings applies to the next request.
+ */
+export const getCoinGeckoBaseUrl = (): string =>
+  hasProKey()
+    ? 'https://pro-api.coingecko.com/api/v3'
+    : 'https://api.coingecko.com/api/v3';
+
+/** Headers for the current key state, resolved per request. */
 export const coingeckoHeaders = (): Record<string, string> => {
-  if (hasProKey()) {
-    return {accept: 'application/json', 'x-cg-pro-api-key': COINGECKO_API_KEY};
+  const key = getActiveApiKey();
+  if (key) {
+    return {accept: 'application/json', 'x-cg-pro-api-key': key};
   }
   return {accept: 'application/json'};
 };

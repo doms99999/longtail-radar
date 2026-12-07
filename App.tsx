@@ -10,18 +10,20 @@ import {
 } from 'react-native';
 import HomeScreen from './src/screens/HomeScreen';
 import SearchScreen from './src/screens/SearchScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 import TokenDetailScreen from './src/screens/TokenDetailScreen';
 import WalletScreen from './src/screens/WalletScreen';
 import WatchlistScreen from './src/screens/WatchlistScreen';
 import {AppProvider} from './src/store/AppContext';
 
-type Tab = 'home' | 'search' | 'watchlist' | 'wallet';
+type Tab = 'home' | 'search' | 'watchlist' | 'wallet' | 'settings';
 
 const TABS: {key: Tab; label: string}[] = [
   {key: 'home', label: 'Radar'},
   {key: 'search', label: 'Search'},
   {key: 'watchlist', label: 'Watchlist'},
   {key: 'wallet', label: 'Wallet'},
+  {key: 'settings', label: 'Settings'},
 ];
 
 function Root() {
@@ -59,6 +61,7 @@ function Root() {
           <WatchlistScreen onSelectToken={setSelectedToken} />
         )}
         {tab === 'wallet' && <WalletScreen />}
+        {tab === 'settings' && <SettingsScreen />}
       </View>
       <View style={styles.tabBar}>
         {TABS.map(t => (

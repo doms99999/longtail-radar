@@ -11,7 +11,7 @@
  *
  * Data provided by CoinGecko — https://www.coingecko.com
  */
-import {COINGECKO_BASE_URL, coingeckoHeaders} from '../config';
+import {coingeckoHeaders, getCoinGeckoBaseUrl} from '../config';
 import {
   DexPool,
   MarketToken,
@@ -22,7 +22,10 @@ import {
 } from '../types';
 
 async function cgFetch<T>(path: string): Promise<T> {
-  const res = await fetch(`${COINGECKO_BASE_URL}${path}`, {
+  // Base URL and headers are resolved per request so an API key saved in
+  // Settings takes effect immediately (Pro base + key header when set,
+  // public keyless base otherwise).
+  const res = await fetch(`${getCoinGeckoBaseUrl()}${path}`, {
     headers: coingeckoHeaders(),
   });
   if (!res.ok) {
