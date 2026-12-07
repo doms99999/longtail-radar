@@ -68,8 +68,12 @@ const SOLANA_CHAIN: Chain =
 export interface SignMessageResult {
   /** The 64-byte Ed25519 signature, base64-encoded. */
   signature: string;
-  /** Fresh auth token issued by the reauthorization — persist it. */
-  authToken: string;
+  /**
+   * The wallet state from THIS session's authorize — the account that
+   * actually signed, with its fresh auth token. Persist it wholesale:
+   * it replaces whatever was stored before.
+   */
+  wallet: ConnectedWallet;
 }
 
 /**
@@ -77,16 +81,30 @@ export interface SignMessageResult {
  * this as a proof-of-ownership signature for watchlist backup/restore:
  * the user signs "LongTail Radar watchlist backup for <address>".
  *
- * Reauthorization deliberately uses the MWA 2.0 form of `authorize`
- * (the stored auth_token passed back to `authorize`), NOT the deprecated
- * `reauthorize` method. On legacy-protocol wallets the `reauthorize` RPC
- * result is only a fresh auth_token — it carries no accounts array — and
- * the protocol library's v1 conversion of `reauthorize` also drops the
- * chain parameter. Reading `accounts[0]` off a reauthorize result throws
- * before `sign_messages` is ever sent, which is exactly how the sign flow
- * died on real wallets while connect (plain `authorize`) worked.
- * `authorize` with an auth_token returns the full AuthorizationResult
- * (accounts + fresh token) on both protocol versions.
+ * The authorize inside the sign session is deliberately a FRESH,
+ * interactive `authorize` (MWA 2.0 form, no stored auth_token):
+ *
+ * - The deprecated `reauthorize` RPC cannot be used: on legacy-protocol
+ *   wallets its result is only a fresh auth_token (no accounts array),
+ *   and the protocol library's v1 conversion of it drops the chain
+ *   parameter. Reading `accounts[0]` off it throws before
+ *   `sign_messages` is ever sent (round-1 bug: Phantom opened to its
+ *   home screen, no prompt, "Signing cancelled in the wallet.").
+ * - Reauthorizing silently with the stored auth_token (round-2 build)
+ *   is spec-correct — proven end-to-end against Solana Mobile's
+ *   reference wallet in the emulator — but Phantom still answered
+ *   `sign_messages` with ERROR_NOT_SIGNED (-3, "sign request
+ *   declined"). A silent reauthorization leaves Phantom-side approval
+ *   state ambiguous (stale token scope, non-interactive grant), and a
+ *   persisted token can also silently belong to a different account
+ *   than the one the user believes is connected.
+ * - A fresh interactive authorize removes both failure classes: the
+ *   wallet shows its approval UI for the exact account that will sign,
+ *   the returned account + token are guaranteed mutually consistent,
+ *   and the sign request follows in the same session. The account is
+ *   then re-derived from THIS session's result — preferring the stored
+ *   account's address when the wallet returns it — never trusted from
+ *   persisted state alone.
  */
 export async function signMessage(
   walletInfo: ConnectedWallet,
@@ -98,13 +116,17 @@ export async function signMessage(
     const result = await wallet.authorize({
       identity: APP_IDENTITY,
       chain: SOLANA_CHAIN,
-      auth_token: walletInfo.authToken,
     });
     const account =
       result.accounts.find(a => a.address === walletInfo.mwaAddress) ??
       result.accounts[0];
+    if (!account) {
+      throw new Error(
+        'The wallet returned no account to sign with. Reconnect the wallet and try again.',
+      );
+    }
     const signed = await wallet.signMessages({
-      addresses: [account?.address ?? walletInfo.mwaAddress],
+      addresses: [account.address],
       payloads: [encoded],
     });
     // MWA returns each signed payload as message bytes with the 64-byte
@@ -116,7 +138,12 @@ export async function signMessage(
         : signedPayload;
     return {
       signature: Buffer.from(signatureBytes).toString('base64'),
-      authToken: result.auth_token,
+      wallet: {
+        address: base58FromMwaAddress(account.address),
+        mwaAddress: account.address,
+        authToken: result.auth_token,
+        label: account.label,
+      },
     };
   });
 }

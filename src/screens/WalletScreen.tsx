@@ -80,10 +80,14 @@ export default function WalletScreen() {
     setStatus(null);
     try {
       const message = `LongTail Radar watchlist backup for ${wallet.address} at ${new Date().toISOString()}`;
-      const {signature: sig, authToken} = await signMessage(wallet, message);
-      if (authToken && authToken !== wallet.authToken) {
-        setWallet({...wallet, authToken});
-      }
+      const {signature: sig, wallet: freshWallet} = await signMessage(
+        wallet,
+        message,
+      );
+      // The sign session re-authorized interactively; persist the wallet
+      // state from that session (account that actually signed + fresh
+      // token) so stored state can never drift from the wallet's truth.
+      setWallet(freshWallet);
       setSignature(sig);
       setStatus(
         'Message signed. This signature proves wallet ownership and can verify a watchlist backup — no transaction, no funds moved.',
@@ -94,7 +98,16 @@ export default function WalletScreen() {
       // hid the reauthorize defect in the previous build.
       const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       console.warn('LongTail Radar: sign failed:', e);
-      setStatus(`Signing failed — ${detail}`);
+      // ERROR_NOT_SIGNED (-3): the wallet itself refused a well-formed
+      // request. The usual causes live on the wallet side — the prompt
+      // was not approved, or the account cannot sign (e.g. a Ledger or
+      // watch-only account selected in the wallet).
+      const code = (e as {code?: unknown})?.code;
+      const hint =
+        code === -3 || detail.includes('-3/')
+          ? ' The wallet declined to sign — approve the prompt in the wallet, and make sure the connected account is a normal account (Ledger and watch-only accounts cannot sign messages).'
+          : '';
+      setStatus(`Signing failed — ${detail}.${hint}`);
     } finally {
       setBusy(false);
     }
