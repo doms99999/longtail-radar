@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -38,6 +38,14 @@ const RANGES = [
   {label: '90D', days: 90},
 ];
 
+const LIVE_REFRESH_MS = 30_000;
+const FLASH_MS = 600;
+
+function formatClock(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 export default function TokenDetailScreen({tokenId, onBack}: Props) {
   const {isWatched, toggleWatchlist} = useAppState();
   const [detail, setDetail] = useState<TokenDetail | null>(null);
@@ -47,12 +55,29 @@ export default function TokenDetailScreen({tokenId, onBack}: Props) {
   const [days, setDays] = useState(7);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [flash, setFlash] = useState<'up' | 'down' | null>(null);
+
+  // Refs so the 30s interval always sees the latest price/range without
+  // being torn down and recreated on every render or range switch.
+  const detailRef = useRef<TokenDetail | null>(null);
+  const daysRef = useRef(days);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    detailRef.current = detail;
+  }, [detail]);
+
+  useEffect(() => {
+    daysRef.current = days;
+  }, [days]);
 
   const loadDetail = useCallback(async () => {
     try {
       setError(null);
       const d = await fetchTokenDetail(tokenId);
       setDetail(d);
+      setLastUpdated(new Date());
       const addr = solanaAddressOf(d);
       setSolanaAddress(addr);
       if (addr) {
@@ -82,6 +107,56 @@ export default function TokenDetailScreen({tokenId, onBack}: Props) {
   useEffect(() => {
     loadHistory();
   }, [loadHistory]);
+
+  /**
+   * Live refresh: refetch this coin's market data and the chart series for
+   * the currently selected range, in place — existing data stays on screen
+   * (no spinner reset), and a failed refetch (429/network) silently keeps
+   * the old data while the interval keeps running.
+   */
+  const refreshLive = useCallback(async () => {
+    try {
+      const [d, h] = await Promise.all([
+        fetchTokenDetail(tokenId),
+        fetchPriceHistory(tokenId, daysRef.current),
+      ]);
+      const prev = detailRef.current?.market_data.current_price.usd;
+      const next = d.market_data.current_price.usd;
+      setDetail(d);
+      setHistory(h);
+      setLastUpdated(new Date());
+      if (prev != null && next !== prev) {
+        setFlash(next > prev ? 'up' : 'down');
+        if (flashTimer.current) {
+          clearTimeout(flashTimer.current);
+        }
+        flashTimer.current = setTimeout(() => setFlash(null), FLASH_MS);
+      }
+    } catch {
+      // Silent: keep showing the previous data.
+    }
+  }, [tokenId]);
+
+  const loaded = detail != null;
+  useEffect(() => {
+    if (!loaded) {
+      return;
+    }
+    // This screen is only mounted while a token is open (leaving it
+    // unmounts), so mount/unmount is the focus lifecycle here. Only this
+    // one coin is polled — rate-limit safe on the free/demo tier.
+    const id = setInterval(refreshLive, LIVE_REFRESH_MS);
+    return () => clearInterval(id);
+  }, [loaded, refreshLive]);
+
+  useEffect(
+    () => () => {
+      if (flashTimer.current) {
+        clearTimeout(flashTimer.current);
+      }
+    },
+    [],
+  );
 
   if (loading) {
     return (
@@ -130,7 +205,19 @@ export default function TokenDetailScreen({tokenId, onBack}: Props) {
         </View>
       </View>
 
-      <Text style={styles.price}>{formatUsd(md.current_price.usd)}</Text>
+      <Text
+        style={[
+          styles.price,
+          flash === 'up' && styles.priceUp,
+          flash === 'down' && styles.priceDown,
+        ]}>
+        {formatUsd(md.current_price.usd)}
+      </Text>
+      {lastUpdated && (
+        <Text style={styles.liveCaption}>
+          LIVE · updated {formatClock(lastUpdated)}
+        </Text>
+      )}
       <Text style={styles.change}>
         <Text style={{color: pctColor(md.price_change_percentage_24h)}}>
           {formatPct(md.price_change_percentage_24h)} today
@@ -291,6 +378,18 @@ const styles = StyleSheet.create({
     fontSize: 30,
     fontWeight: '800',
     marginTop: 16,
+  },
+  priceUp: {
+    color: '#14f195',
+  },
+  priceDown: {
+    color: '#ea3943',
+  },
+  liveCaption: {
+    color: '#8a8f98',
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 3,
   },
   change: {
     fontSize: 13,
