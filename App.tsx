@@ -43,15 +43,12 @@ function Root() {
     return () => sub.remove();
   }, [selectedToken]);
 
-  if (selectedToken) {
-    return (
-      <TokenDetailScreen
-        tokenId={selectedToken}
-        onBack={() => setSelectedToken(null)}
-      />
-    );
-  }
-
+  // The detail screen renders as a full-screen OVERLAY on top of the
+  // tab tree instead of replacing it. Replacing it unmounted the list
+  // screens, so coming back from any token reset the Home category
+  // filter to "All · Trending", refetched every list and lost the
+  // scroll position — the user had to re-navigate after every token.
+  // Keeping the lists mounted preserves category, data and scroll.
   return (
     <View style={styles.root}>
       <View style={styles.body}>
@@ -63,6 +60,14 @@ function Root() {
         {tab === 'wallet' && <WalletScreen />}
         {tab === 'settings' && <SettingsScreen />}
       </View>
+      {selectedToken && (
+        <View style={styles.detailOverlay}>
+          <TokenDetailScreen
+            tokenId={selectedToken}
+            onBack={() => setSelectedToken(null)}
+          />
+        </View>
+      )}
       <View style={styles.tabBar}>
         {TABS.map(t => (
           <TouchableOpacity
@@ -98,6 +103,16 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+  },
+  detailOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#0d0f12',
+    elevation: 10,
+    zIndex: 10,
   },
   tabBar: {
     flexDirection: 'row',

@@ -136,8 +136,18 @@ export async function fetchSolanaPools(
   return data.data.slice(0, 5);
 }
 
+/** Wrapped SOL mint — the tradable SPL form of native SOL. */
+export const WRAPPED_SOL_MINT = 'So11111111111111111111111111111111111111112';
+
 /** Extract the Solana mint address from a /coins/{id} detail payload. */
 export function solanaAddressOf(detail: TokenDetail): string | null {
+  // CoinGecko lists no platform address for the native SOL coin itself
+  // (platforms is just {'': ''}), but SOL is of course tradable on
+  // Solana as wrapped SOL — without this special case the SOL detail
+  // screen wrongly claims "no Solana mint".
+  if (detail.id === 'solana') {
+    return WRAPPED_SOL_MINT;
+  }
   const platforms = (detail as unknown as {platforms?: Record<string, string>})
     .platforms;
   const addr = platforms?.solana;
