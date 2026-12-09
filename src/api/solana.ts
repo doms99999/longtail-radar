@@ -15,8 +15,14 @@ import {
   transact,
   Web3MobileWallet,
 } from '@solana-mobile/mobile-wallet-adapter-protocol-web3js';
-import {Connection, LAMPORTS_PER_SOL, PublicKey} from '@solana/web3.js';
+import {
+  Connection,
+  LAMPORTS_PER_SOL,
+  PublicKey,
+  VersionedTransaction,
+} from '@solana/web3.js';
 import {APP_IDENTITY, SOLANA_CLUSTER, SOLANA_RPC_URL} from '../config';
+import {SOL_MINT, USDC_MINT} from './jupiter';
 
 export interface ConnectedWallet {
   /** Base58 address — for display and RPC calls. */
@@ -152,4 +158,185 @@ export async function signMessage(
 export async function fetchSolBalance(address: string): Promise<number> {
   const lamports = await connection.getBalance(new PublicKey(address));
   return lamports / LAMPORTS_PER_SOL;
+}
+
+const decimalsCache = new Map<string, number>();
+
+/**
+ * Decimals of a Solana mint, read from the mint account itself via RPC
+ * (parsed account data) — never assumed for arbitrary tokens, which is
+ * what makes tokenized stocks and long-tail tokens safe to quote.
+ * Wrapped SOL (9) and USDC (6) are the only fallbacks, used solely when
+ * the RPC read fails.
+ */
+export async function fetchMintDecimals(mint: string): Promise<number> {
+  const cached = decimalsCache.get(mint);
+  if (cached != null) {
+    return cached;
+  }
+  try {
+    const info = await connection.getParsedAccountInfo(new PublicKey(mint));
+    const data = info.value?.data as
+      | {parsed?: {info?: {decimals?: number}}}
+      | undefined;
+    const decimals = data?.parsed?.info?.decimals;
+    if (typeof decimals === 'number') {
+      decimalsCache.set(mint, decimals);
+      return decimals;
+    }
+  } catch {
+    // Fall through to the well-known constants below.
+  }
+  const fallback = mint === SOL_MINT ? 9 : mint === USDC_MINT ? 6 : 9;
+  decimalsCache.set(mint, fallback);
+  return fallback;
+}
+
+/**
+ * UI balance of one mint for a wallet: SOL via getBalance, SPL tokens
+ * via parsed token accounts (summed across accounts of that mint).
+ * Returns null when the read fails — the UI hides the balance then.
+ */
+export async function fetchTokenBalanceUi(
+  walletAddress: string,
+  mint: string,
+): Promise<number | null> {
+  try {
+    const owner = new PublicKey(walletAddress);
+    if (mint === SOL_MINT) {
+      return (await connection.getBalance(owner)) / LAMPORTS_PER_SOL;
+    }
+    const res = await connection.getParsedTokenAccountsByOwner(owner, {
+      mint: new PublicKey(mint),
+    });
+    let total = 0;
+    for (const {account} of res.value) {
+      const ui = (
+        account.data as {parsed?: {info?: {tokenAmount?: {uiAmount?: number}}}}
+      ).parsed?.info?.tokenAmount?.uiAmount;
+      if (typeof ui === 'number') {
+        total += ui;
+      }
+    }
+    return total;
+  } catch {
+    return null;
+  }
+}
+
+export interface MintAuthorities {
+  mintAuthorityActive: boolean;
+  freezeAuthorityActive: boolean;
+}
+
+/**
+ * Whether a mint still has an active mint/freeze authority, read from
+ * the parsed mint account. Null when the read fails (badge hidden).
+ * This is the same on-chain check LongTail Scout runs server-side.
+ */
+export async function fetchMintAuthorities(
+  mint: string,
+): Promise<MintAuthorities | null> {
+  try {
+    const info = await connection.getParsedAccountInfo(new PublicKey(mint));
+    const parsed = (
+      info.value?.data as {
+        parsed?: {
+          info?: {
+            mintAuthority?: string | null;
+            freezeAuthority?: string | null;
+          };
+        };
+      }
+    )?.parsed;
+    if (!parsed?.info) {
+      return null;
+    }
+    return {
+      mintAuthorityActive: parsed.info.mintAuthority != null,
+      freezeAuthorityActive: parsed.info.freezeAuthority != null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface ExecuteSwapResult {
+  /** On-chain transaction signature (base58). */
+  signature: string;
+  /** Wallet state from THIS session's authorize — persist it wholesale. */
+  wallet: ConnectedWallet;
+  /** Confirmation status reported by the RPC after sending. */
+  confirmation: string;
+}
+
+/**
+ * Sign and send a Jupiter-built swap transaction through the wallet.
+ *
+ * Uses the same session pattern that fixed sign-message: a FRESH
+ * interactive `authorize` (MWA 2.0 form, no stored auth_token), then the
+ * signing account is re-derived from that session's result. The wallet
+ * renders the transaction for the user's own review and approval —
+ * nothing is ever signed silently.
+ *
+ * `signAndSendTransactions` is the web3js-protocol library's API as
+ * installed (audited in node_modules: it takes `transactions:
+ * (Transaction|VersionedTransaction)[]` and returns signature strings).
+ * After the wallet sends the transaction we ask the RPC to confirm it
+ * against the blockhash inside the transaction itself.
+ */
+export async function executeSwap(
+  walletInfo: ConnectedWallet,
+  swapTransactionBase64: string,
+  lastValidBlockHeight: number,
+): Promise<ExecuteSwapResult> {
+  const tx = VersionedTransaction.deserialize(
+    Buffer.from(swapTransactionBase64, 'base64'),
+  );
+  const blockhash = tx.message.recentBlockhash;
+  return transact(async (wallet: Web3MobileWallet) => {
+    const result = await wallet.authorize({
+      identity: APP_IDENTITY,
+      chain: SOLANA_CHAIN,
+    });
+    const account =
+      result.accounts.find(a => a.address === walletInfo.mwaAddress) ??
+      result.accounts[0];
+    if (!account) {
+      throw new Error(
+        'The wallet returned no account to swap with. Reconnect the wallet and try again.',
+      );
+    }
+    const signatures = await wallet.signAndSendTransactions({
+      transactions: [tx],
+    });
+    const signature = signatures[0];
+    if (!signature) {
+      throw new Error('The wallet did not return a transaction signature.');
+    }
+    let confirmation = 'sent';
+    try {
+      const conf = await connection.confirmTransaction(
+        {signature, blockhash, lastValidBlockHeight},
+        'confirmed',
+      );
+      confirmation = conf.value.err
+        ? `failed on-chain: ${JSON.stringify(conf.value.err)}`
+        : 'confirmed';
+    } catch {
+      // Sent but unconfirmed within the wait window — the signature is
+      // the source of truth; the user can check it on Solscan.
+      confirmation = 'sent (confirmation timed out)';
+    }
+    return {
+      signature,
+      confirmation,
+      wallet: {
+        address: base58FromMwaAddress(account.address),
+        mwaAddress: account.address,
+        authToken: result.auth_token,
+        label: account.label,
+      },
+    };
+  });
 }

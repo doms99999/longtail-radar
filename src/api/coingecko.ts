@@ -44,6 +44,21 @@ export async function fetchSolanaMarkets(perPage = 50): Promise<MarketToken[]> {
   );
 }
 
+/**
+ * Markets for any CoinGecko category id (tokenized stocks, ETFs,
+ * commodities, RWA, memes, AI, DePIN…). Every category id offered in
+ * the UI was verified live against this endpoint on 2026-12-09 — see
+ * the category list in HomeScreen and STATUS.md.
+ */
+export async function fetchCategoryMarkets(
+  category: string,
+  perPage = 50,
+): Promise<MarketToken[]> {
+  return cgFetch<MarketToken[]>(
+    `/coins/markets?vs_currency=usd&category=${category}&price_change_percentage=24h,7d&order=market_cap_desc&per_page=${perPage}&page=1&sparkline=true`,
+  );
+}
+
 /** Top gainers among Solana-ecosystem tokens (sorted client-side). */
 export async function fetchTopMovers(limit = 10): Promise<MarketToken[]> {
   const markets = await cgFetch<MarketToken[]>(

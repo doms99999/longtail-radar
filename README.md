@@ -19,18 +19,43 @@ LongTail Radar puts that discovery flow in a native mobile app:
 
 - **Radar (home)** — trending coins on CoinGecko, the top 24h movers in the Solana
   ecosystem, and the Solana ecosystem ranked by market cap, each with 7-day sparklines.
+- **Full market categories** — a category bar on the Radar browses complete
+  markets, not just crypto: **Crypto** (Solana ecosystem), **tokenized Stocks**,
+  **xStocks**, tokenized **ETFs**, tokenized **Commodities** (gold, silver, …),
+  **RWA**, **Memes**, **AI** and **DePIN** — every one a live CoinGecko category
+  (`/coins/markets?category=…`), each row with price, 24h change and sparkline.
 - **Search** — full-text search across CoinGecko's token index, so obscure long-tail
-  tokens are two taps away.
+  tokens (and tokenized stocks) are two taps away.
 - **Token detail** — live price, 24h/7d/30d changes, an interactive price-history
   chart (24H / 7D / 30D / 90D), market cap, volume, supply, ATH/ATL, the Solana mint
   address, and the token's **top Solana DEX pools with liquidity and 24h volume**
   from CoinGecko's onchain data.
+- **Trade (Jupiter swap)** — every token with a Solana mint gets a full trade
+  panel on its detail page: swap the token ⇄ SOL or ⇄ USDC with live Jupiter
+  quotes. This is exactly the hackathon's **"Tokenized stocks in your pocket"**
+  idea — find and *trade* tokenized stocks (NVDAX, TSLAX, SP500 xStock, …) next
+  to regular Solana tokens, with **each token's price against its reference
+  asset and its liquidity shown before you trade**: the panel displays the
+  CoinGecko reference price vs the Jupiter quote-implied price (spread %), the
+  top CoinGecko pool liquidity, the rate, price impact (tiered warnings, extra
+  confirmation above 5%), minimum received, estimated AMM fees, the route, and
+  a mint/freeze-authority warning read from the mint account on-chain. It also
+  covers the official **one-tap swap** and **buy through wallet** ideas:
+  balance display with 25% / 50% / MAX (auto-reserving 0.01 SOL for fees),
+  quick-buy 0.1 / 0.5 / 1 SOL chips, slippage presets + custom, quotes that
+  auto-refresh every 20 s and are **re-quoted immediately before signing**.
+  Execution is end-to-end: the swap transaction is built by Jupiter, rendered
+  and signed in the user's own wallet via Mobile Wallet Adapter
+  (`signAndSendTransactions`), confirmed on-chain, and the signature links to
+  Solscan. Tokens without a Solana mint show a clear "cannot be traded on
+  Solana" note instead of a broken panel.
 - **Watchlist** — a personal watchlist stored on-device (AsyncStorage), with live
   prices refreshed from CoinGecko.
 - **Wallet** — connect the Seeker wallet via the **Solana Mobile Wallet Adapter**,
   see the connected address and its live SOL balance, and sign a watchlist-backup
-  message as proof of wallet ownership. The app is read-only: it never requests a
-  transaction.
+  message as proof of wallet ownership. Browsing is read-only; the only
+  transactions the app ever builds are Jupiter swaps on the Trade panel, and
+  those are always reviewed, approved and signed by the user in their wallet.
 
 ## How CoinGecko API drives the product
 
@@ -40,6 +65,7 @@ CoinGecko is the core data source — every number on screen comes from it
 | Screen / feature | Endpoint |
 | --- | --- |
 | Solana ecosystem list + sparklines | `GET /api/v3/coins/markets?category=solana-ecosystem&sparkline=true` |
+| Category browser (Stocks / xStocks / ETF / Commodities / RWA / Memes / AI / DePIN) | `GET /api/v3/coins/markets?category=<id>` — ids `tokenized-stock`, `xstocks-ecosystem`, `tokenized-exchange-traded-funds-etfs`, `tokenized-commodities`, `real-world-assets-rwa`, `solana-meme-coins`, `artificial-intelligence`, `depin`, each verified live against the API |
 | Top movers | `GET /api/v3/coins/markets?category=solana-ecosystem&order=volume_desc` (sorted by 24h change) |
 | Trending row | `GET /api/v3/search/trending` |
 | Search | `GET /api/v3/search` |
@@ -68,11 +94,18 @@ is ever committed to this repository.
 ## How Solana is used
 
 - **Mobile Wallet Adapter** (`@solana-mobile/mobile-wallet-adapter-protocol-web3js`)
-  for wallet authorization, deauthorization and message signing — the native
-  standard for Solana Seeker / the Solana dApp Store. This is a genuine native
-  React Native (bare) Android build, not a wrapped web app.
-- **@solana/web3.js** against a public Solana RPC endpoint for read-only SOL
-  balance lookups of the connected wallet.
+  for wallet authorization, deauthorization, message signing and
+  `signAndSendTransactions` — the native standard for Solana Seeker / the
+  Solana dApp Store. This is a genuine native React Native (bare) Android
+  build, not a wrapped web app.
+- **Jupiter Aggregator** (`https://api.jup.ag/swap/v1` quote + swap build,
+  verified live; the legacy v6 host no longer answers) for swap routing —
+  the same aggregator behind Jupiter Mobile. An empty/null transaction from
+  the API is rejected before any wallet prompt, and every swap uses a fresh
+  interactive authorization in its signing session.
+- **@solana/web3.js** against a public Solana RPC endpoint for SOL/token
+  balance lookups, mint decimals and mint/freeze authority reads (parsed mint
+  account — never hardcoded), and transaction confirmation.
 - The signed watchlist-backup message demonstrates real wallet interaction
   (proof of ownership) without moving any funds.
 
@@ -141,10 +174,13 @@ Captured from the release APK running in an Android emulator with live
 | ![Radar](docs/screenshots/radar.png) | ![Token detail](docs/screenshots/token-detail.png) | ![Wallet](docs/screenshots/wallet.png) |
 | Search | Watchlist | Wallet (no wallet installed) |
 | ![Search](docs/screenshots/search.png) | ![Watchlist](docs/screenshots/watchlist.png) | ![Wallet without a wallet app](docs/screenshots/wallet-no-wallet.png) |
+| Trade panel (live Jupiter quote, NVDAX) | Category browser (Commodities) | |
+| ![Trade panel](docs/screenshots/trade-panel.png) | ![Categories](docs/screenshots/categories.png) | |
 
 ## Demo video
 
-<!-- TODO: link the ≤3 minute demo video before submission -->
+https://youtube.com/shorts/ZzYyqrDs3vc (recorded before the Trade panel and
+category browser landed; the current APK adds both)
 
 ## License
 

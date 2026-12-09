@@ -117,8 +117,9 @@ export default function WalletScreen() {
     <ScrollView style={styles.container}>
       <Text style={styles.title}>Wallet</Text>
       <Text style={styles.subtitle}>
-        Connect the Seeker wallet with Solana Mobile Wallet Adapter. LongTail
-        Radar is read-only: it never asks for a transaction.
+        Connect the Seeker wallet with Solana Mobile Wallet Adapter. Browsing
+        stays read-only; the Trade panel on a token page can build a Jupiter
+        swap, but only you can review, approve and sign it in your wallet.
       </Text>
 
       {!wallet ? (

@@ -16,6 +16,7 @@ import {
 } from '../api/coingecko';
 import Attribution from '../components/Attribution';
 import PriceChart from '../components/PriceChart';
+import SwapPanel from '../components/SwapPanel';
 import {useAppState} from '../store/AppContext';
 import {DexPool, PricePoint, TokenDetail} from '../types';
 import {
@@ -266,6 +267,13 @@ export default function TokenDetailScreen({tokenId, onBack}: Props) {
       {solanaAddress && (
         <Stat label="Solana mint" value={shortAddress(solanaAddress)} />
       )}
+
+      <SwapPanel
+        tokenMint={solanaAddress}
+        tokenSymbol={detail.symbol.toUpperCase()}
+        pools={pools}
+        referencePriceUsd={md.current_price.usd ?? null}
+      />
 
       {pools.length > 0 && (
         <>
