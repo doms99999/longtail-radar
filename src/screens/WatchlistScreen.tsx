@@ -66,7 +66,7 @@ export default function WatchlistScreen({onSelectToken}: Props) {
         Stored locally on this device. Open a token and tap ☆ Watch to add it.
       </Text>
       {loading && tokens.length === 0 && (
-        <ActivityIndicator color="#9945ff" style={styles.spinner} />
+        <ActivityIndicator color="#2f81f7" style={styles.spinner} />
       )}
       {watchlist.length === 0 && (
         <Text style={styles.empty}>
@@ -85,7 +85,7 @@ export default function WatchlistScreen({onSelectToken}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
   },
   title: {
     color: '#f2f3f5',

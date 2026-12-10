@@ -162,7 +162,7 @@ export default function TokenDetailScreen({tokenId, onBack}: Props) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#9945ff" />
+        <ActivityIndicator size="large" color="#2f81f7" />
       </View>
     );
   }
@@ -320,12 +320,12 @@ function Stat({label, value}: {label: string; value: string}) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     paddingHorizontal: 16,
   },
   center: {
     flex: 1,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -339,13 +339,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   backText: {
-    color: '#9945ff',
+    color: '#2f81f7',
     fontSize: 15,
     fontWeight: '600',
   },
   watchBtn: {
     borderWidth: 1,
-    borderColor: '#3a3f47',
+    borderColor: '#2b3646',
     borderRadius: 18,
     paddingVertical: 6,
     paddingHorizontal: 14,
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#1b1e24',
+    backgroundColor: '#11161f',
   },
   name: {
     color: '#f2f3f5',
@@ -413,10 +413,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 5,
     paddingHorizontal: 12,
-    backgroundColor: '#1b1e24',
+    backgroundColor: '#11161f',
   },
   rangeBtnActive: {
-    backgroundColor: '#9945ff',
+    backgroundColor: '#2f81f7',
   },
   rangeText: {
     color: '#8a8f98',
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 7,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#23262c',
+    borderBottomColor: '#1b2431',
   },
   statLabel: {
     color: '#8a8f98',
@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
   pool: {
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#23262c',
+    borderBottomColor: '#1b2431',
   },
   poolName: {
     color: '#f2f3f5',

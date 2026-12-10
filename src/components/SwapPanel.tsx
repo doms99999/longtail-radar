@@ -644,7 +644,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   card: {
-    backgroundColor: '#1b1e24',
+    backgroundColor: '#11161f',
     borderRadius: 12,
     padding: 14,
   },
@@ -668,13 +668,13 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 5,
     paddingHorizontal: 12,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     borderWidth: 1,
-    borderColor: '#3a3f47',
+    borderColor: '#2b3646',
   },
   chipActive: {
-    backgroundColor: '#9945ff',
-    borderColor: '#9945ff',
+    backgroundColor: '#2f81f7',
+    borderColor: '#2f81f7',
   },
   chipText: {
     color: '#8a8f98',
@@ -698,9 +698,9 @@ const styles = StyleSheet.create({
   },
   amountInput: {
     flex: 1,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     borderWidth: 1,
-    borderColor: '#3a3f47',
+    borderColor: '#2b3646',
     borderRadius: 10,
     color: '#f2f3f5',
     fontSize: 18,
@@ -709,9 +709,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   slipInput: {
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     borderWidth: 1,
-    borderColor: '#3a3f47',
+    borderColor: '#2b3646',
     borderRadius: 14,
     color: '#f2f3f5',
     fontSize: 12,
@@ -722,7 +722,7 @@ const styles = StyleSheet.create({
   },
   flipBtn: {
     borderWidth: 1,
-    borderColor: '#3a3f47',
+    borderColor: '#2b3646',
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 10,
@@ -752,13 +752,13 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   quoteBox: {
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     borderRadius: 10,
     padding: 12,
     marginTop: 12,
   },
   quoteMain: {
-    color: '#14f195',
+    color: '#2f81f7',
     fontSize: 15,
     fontWeight: '800',
   },
@@ -768,7 +768,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   swapBtn: {
-    backgroundColor: '#9945ff',
+    backgroundColor: '#2f81f7',
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: 'center',
@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   solscan: {
-    color: '#9945ff',
+    color: '#2f81f7',
     fontSize: 12,
     fontWeight: '600',
     marginTop: 12,

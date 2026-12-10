@@ -116,7 +116,7 @@ export default function HomeScreen({onSelectToken}: Props) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#9945ff" />
+        <ActivityIndicator size="large" color="#2f81f7" />
         <Text style={styles.muted}>Loading CoinGecko data…</Text>
       </View>
     );
@@ -171,7 +171,7 @@ export default function HomeScreen({onSelectToken}: Props) {
         <>
           <Text style={styles.section}>{category.label} · by market cap</Text>
           {categoryLoading && (
-            <ActivityIndicator color="#9945ff" style={styles.catSpinner} />
+            <ActivityIndicator color="#2f81f7" style={styles.catSpinner} />
           )}
           {categoryError && <Text style={styles.error}>{categoryError}</Text>}
           {(categoryTokens[category.key] ?? []).map(t => (
@@ -223,11 +223,11 @@ export default function HomeScreen({onSelectToken}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
   },
   center: {
     flex: 1,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1b1e24',
+    backgroundColor: '#11161f',
     borderRadius: 20,
     paddingVertical: 7,
     paddingHorizontal: 12,
@@ -290,13 +290,13 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 14,
     marginLeft: 12,
-    backgroundColor: '#1b1e24',
+    backgroundColor: '#11161f',
     borderWidth: 1,
-    borderColor: '#3a3f47',
+    borderColor: '#2b3646',
   },
   catChipActive: {
-    backgroundColor: '#9945ff',
-    borderColor: '#9945ff',
+    backgroundColor: '#2f81f7',
+    borderColor: '#2f81f7',
   },
   catChipText: {
     color: '#8a8f98',

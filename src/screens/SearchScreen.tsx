@@ -65,7 +65,7 @@ export default function SearchScreen({onSelectToken}: Props) {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      {loading && <ActivityIndicator color="#9945ff" style={styles.spinner} />}
+      {loading && <ActivityIndicator color="#2f81f7" style={styles.spinner} />}
       {error && <Text style={styles.error}>{error}</Text>}
       {!loading && query.trim().length >= 2 && results.length === 0 && !error && (
         <Text style={styles.muted}>No tokens found for “{query.trim()}”.</Text>
@@ -93,7 +93,7 @@ export default function SearchScreen({onSelectToken}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     paddingHorizontal: 16,
   },
   title: {
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   input: {
-    backgroundColor: '#1b1e24',
+    backgroundColor: '#11161f',
     borderRadius: 12,
     color: '#f2f3f5',
     fontSize: 15,
@@ -127,14 +127,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#23262c',
+    borderBottomColor: '#1b2431',
   },
   icon: {
     width: 30,
     height: 30,
     borderRadius: 15,
     marginRight: 12,
-    backgroundColor: '#1b1e24',
+    backgroundColor: '#11161f',
   },
   col: {
     flex: 1,

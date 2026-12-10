@@ -89,7 +89,7 @@ export default function App() {
   return (
     <AppProvider>
       <SafeAreaView style={styles.root}>
-        <StatusBar barStyle="light-content" backgroundColor="#0d0f12" />
+        <StatusBar barStyle="light-content" backgroundColor="#060a11" />
         <Root />
       </SafeAreaView>
     </AppProvider>
@@ -99,7 +99,7 @@ export default function App() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
   },
   body: {
     flex: 1,
@@ -110,15 +110,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     elevation: 10,
     zIndex: 10,
   },
   tabBar: {
     flexDirection: 'row',
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#23262c',
-    backgroundColor: '#111318',
+    borderTopColor: '#1b2431',
+    backgroundColor: '#0a0f16',
     paddingBottom: 6,
   },
   tab: {
@@ -132,6 +132,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   tabTextActive: {
-    color: '#14f195',
+    color: '#2f81f7',
   },
 });

@@ -49,14 +49,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#23262c',
+    borderBottomColor: '#1b2431',
   },
   icon: {
     width: 34,
     height: 34,
     borderRadius: 17,
     marginRight: 12,
-    backgroundColor: '#1b1e24',
+    backgroundColor: '#11161f',
   },
   nameCol: {
     flex: 1,

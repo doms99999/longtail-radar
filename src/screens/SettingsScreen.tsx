@@ -117,7 +117,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0d0f12',
+    backgroundColor: '#060a11',
     paddingHorizontal: 16,
   },
   title: {
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   card: {
-    backgroundColor: '#1b1e24',
+    backgroundColor: '#11161f',
     borderRadius: 12,
     padding: 14,
     marginTop: 16,
@@ -156,11 +156,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   modePro: {
-    color: '#14f195',
+    color: '#2f81f7',
   },
   input: {
-    backgroundColor: '#1b1e24',
-    borderColor: '#2c3038',
+    backgroundColor: '#11161f',
+    borderColor: '#232f3e',
     borderWidth: 1,
     borderRadius: 12,
     color: '#f2f3f5',
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   primaryBtn: {
-    backgroundColor: '#9945ff',
+    backgroundColor: '#2f81f7',
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtn: {
     borderWidth: 1,
-    borderColor: '#3a3f47',
+    borderColor: '#2b3646',
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: 'center',

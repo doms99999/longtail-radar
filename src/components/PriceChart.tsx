@@ -46,7 +46,7 @@ export default function PriceChart({data, height = 180}: Props) {
             y1={height - 8}
             x2={width}
             y2={height - 8}
-            stroke="#2a2e35"
+            stroke="#1e2836"
             strokeWidth={1}
           />
           <Path
