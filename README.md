@@ -1,6 +1,9 @@
 # LongTail Radar
 
-**A native Android app for Solana Seeker that surfaces long-tail Solana tokens with CoinGecko data.**
+**A pocket trading terminal for the long tail: tokenized stocks, ETFs,
+commodities, RWAs and small Solana tokens in one native Android app for
+Solana Seeker — priced live by CoinGecko, tradable in two taps through
+Jupiter.**
 
 LongTail Radar is a submission for the **Superteam Earn "Long Tail: Seeker Mobile Apps with
 Coingecko Data"** track (CoinGecko × Solana Mobile), part of the Long Tail hackathon.
@@ -44,10 +47,11 @@ LongTail Radar puts that discovery flow in a native mobile app:
   balance display with 25% / 50% / MAX (auto-reserving 0.01 SOL for fees),
   quick-buy 0.1 / 0.5 / 1 SOL chips, slippage presets + custom, quotes that
   auto-refresh every 20 s and are **re-quoted immediately before signing**.
-  Execution is end-to-end: the swap transaction is built by Jupiter, rendered
-  and signed in the user's own wallet via Mobile Wallet Adapter
-  (`signAndSendTransactions`), confirmed on-chain, and the signature links to
-  Solscan. Tokens without a Solana mint show a clear "cannot be traded on
+  The swap transaction is built by Jupiter and signed and sent in the
+  user's own wallet via Mobile Wallet Adapter (`signAndSendTransactions`),
+  then confirmed on-chain with the signature linked to Solscan; an
+  empty/null transaction from the API is rejected before any wallet prompt.
+  Tokens without a Solana mint show a clear "cannot be traded on
   Solana" note instead of a broken panel.
 - **Watchlist** — a personal watchlist stored on-device (AsyncStorage), with live
   prices refreshed from CoinGecko.
@@ -167,15 +171,16 @@ Notes for builders:
 ## Screenshots
 
 Captured from the release APK running in an Android emulator with live
-(keyless) CoinGecko data.
+(keyless) CoinGecko data and live Jupiter quotes. Current blue-black theme;
+the tokenized-stock captures are from the Trade-panel QA session.
 
-| Radar | Token detail | Wallet |
+| Radar — full market categories | Stocks category | NVIDIA xStock detail |
 | --- | --- | --- |
-| ![Radar](docs/screenshots/radar.png) | ![Token detail](docs/screenshots/token-detail.png) | ![Wallet](docs/screenshots/wallet.png) |
-| Search | Watchlist | Wallet (no wallet installed) |
-| ![Search](docs/screenshots/search.png) | ![Watchlist](docs/screenshots/watchlist.png) | ![Wallet without a wallet app](docs/screenshots/wallet-no-wallet.png) |
-| Trade panel (live Jupiter quote, NVDAX) | Category browser (Commodities) | |
-| ![Trade panel](docs/screenshots/trade-panel.png) | ![Categories](docs/screenshots/categories.png) | |
+| ![Radar](docs/screenshots/radar.png) | ![Stocks category](docs/screenshots/categories.png) | ![Token detail](docs/screenshots/token-detail.png) |
+| Trade panel — live Jupiter quote (NVDAX) | Search | Wallet (Mobile Wallet Adapter) |
+| ![Trade panel](docs/screenshots/trade-panel.png) | ![Search](docs/screenshots/search.png) | ![Wallet](docs/screenshots/wallet.png) |
+| Watchlist | Settings — your CoinGecko key, on-device only | |
+| ![Watchlist](docs/screenshots/watchlist.png) | ![Settings](docs/screenshots/settings.png) | |
 
 ## Demo video
 
